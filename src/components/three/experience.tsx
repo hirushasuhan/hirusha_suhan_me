@@ -11,8 +11,7 @@ type Tier = "full" | "lite";
 
 // Default export → loaded with next/dynamic({ ssr: false }) from StageLoader
 export default function Experience({ tier }: { tier: Tier }) {
-  const [dpr, setDpr] = useState(tier === "full" ? 1.25 : 1);
-  const [effectsEnabled, setEffectsEnabled] = useState(tier === "full");
+  const [dpr, setDpr] = useState(tier === "full" ? 1.5 : 1);
   const [hidden, setHidden] = useState(() =>
     typeof document !== "undefined" ? document.hidden : false,
   );
@@ -32,27 +31,22 @@ export default function Experience({ tier }: { tier: Tier }) {
     >
       <color attach="background" args={["#000000"]} />
 
-      {/* Adjust resolution & postprocessing automatically to avoid GPU stalls */}
+      {/* Adjust resolution automatically if needed, keeping post-processing glow intact */}
       <PerformanceMonitor
-        onIncline={() => setDpr(tier === "full" ? 1.5 : 1.15)}
-        onDecline={() => {
-          setDpr(1);
-          setEffectsEnabled(false);
-        }}
-        flipflops={3}
+        onIncline={() => setDpr(tier === "full" ? 1.75 : 1.25)}
+        onDecline={() => setDpr(1)}
+        flipflops={4}
       />
       <AdaptiveDpr pixelated />
 
       <Suspense fallback={null}>
         <BinaryHologram count={tier === "full" ? 24000 : 9000} />
         <CameraRig />
-        {effectsEnabled && (
-          <EffectComposer multisampling={0}>
-            <Bloom mipmapBlur intensity={1.1} luminanceThreshold={0.12} luminanceSmoothing={0.35} />
-            <Noise opacity={0.02} />
-            <Vignette offset={0.3} darkness={0.5} />
-          </EffectComposer>
-        )}
+        <EffectComposer multisampling={0}>
+          <Bloom mipmapBlur intensity={1.1} luminanceThreshold={0.12} luminanceSmoothing={0.35} />
+          <Noise opacity={0.02} />
+          <Vignette offset={0.3} darkness={0.5} />
+        </EffectComposer>
       </Suspense>
     </Canvas>
   );

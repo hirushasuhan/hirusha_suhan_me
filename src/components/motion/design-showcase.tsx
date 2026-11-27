@@ -174,11 +174,25 @@ export function DesignShowcase({ designs }: DesignShowcaseProps) {
               return (
                 <motion.div
                   key={design.id}
+                  role="button"
+                  tabIndex={opacity === 0 ? -1 : 0}
+                  aria-hidden={opacity === 0}
+                  aria-label={isActive ? `View ${design.title} fullscreen` : `Select ${design.title}`}
                   onClick={() => {
                     if (isActive) {
                       setLightboxIndex(index);
                     } else {
                       setActiveIndex(index);
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      if (isActive) {
+                        setLightboxIndex(index);
+                      } else {
+                        setActiveIndex(index);
+                      }
                     }
                   }}
                   animate={
@@ -232,7 +246,7 @@ export function DesignShowcase({ designs }: DesignShowcaseProps) {
                     <div className="absolute bottom-4 inset-x-4 flex items-end justify-between">
                       <div className="max-w-[75%]">
                         <p className="text-xs text-cyan-400 font-mono line-clamp-1">{design.organization}</p>
-                        <h4 className="text-base sm:text-lg font-bold text-white line-clamp-1">{design.title}</h4>
+                        <p className="text-base sm:text-lg font-bold text-white line-clamp-1">{design.title}</p>
                       </div>
 
                       <button
@@ -243,6 +257,7 @@ export function DesignShowcase({ designs }: DesignShowcaseProps) {
                         }}
                         className="rounded-full bg-cyan-500/20 p-2.5 text-cyan-300 backdrop-blur-md transition-all hover:bg-cyan-500 hover:text-black hover:scale-110"
                         title="View Fullscreen"
+                        aria-label={`View ${design.title} fullscreen`}
                       >
                         <Maximize2 className="h-4 w-4" />
                       </button>
@@ -324,7 +339,16 @@ export function DesignShowcase({ designs }: DesignShowcaseProps) {
           {designs.map((design, index) => (
             <TiltCard key={design.id} maxTilt={8} className="h-full">
               <div
+                role="button"
+                tabIndex={0}
+                aria-label={`View ${design.title} fullscreen`}
                 onClick={() => setLightboxIndex(index)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setLightboxIndex(index);
+                  }
+                }}
                 className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-white/10 bg-white/5 cursor-pointer transition-all hover:border-cyan-500/50"
               >
                 <div className="relative aspect-square w-full overflow-hidden bg-black/40">
@@ -350,9 +374,9 @@ export function DesignShowcase({ designs }: DesignShowcaseProps) {
 
                 <div className="flex flex-1 flex-col p-5">
                   <p className="text-xs font-mono text-cyan-400">{design.organization}</p>
-                  <h4 className="mt-1 text-lg font-bold text-white group-hover:text-cyan-300 transition-colors">
+                  <h3 className="mt-1 text-lg font-bold text-white group-hover:text-cyan-300 transition-colors">
                     {design.title}
-                  </h4>
+                  </h3>
                   <p className="mt-1 flex-1 text-sm text-gray-400">{design.subtitle}</p>
 
                   <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-gray-400">
@@ -370,6 +394,9 @@ export function DesignShowcase({ designs }: DesignShowcaseProps) {
       <AnimatePresence>
         {lightboxIndex !== null && (
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={designs[lightboxIndex].title}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -431,6 +458,7 @@ export function DesignShowcase({ designs }: DesignShowcaseProps) {
                     <div className="flex gap-1">
                       <button
                         type="button"
+                        aria-label="Previous design"
                         onClick={() =>
                           setLightboxIndex((prev) =>
                             prev !== null ? (prev > 0 ? prev - 1 : designs.length - 1) : null
@@ -442,6 +470,7 @@ export function DesignShowcase({ designs }: DesignShowcaseProps) {
                       </button>
                       <button
                         type="button"
+                        aria-label="Next design"
                         onClick={() =>
                           setLightboxIndex((prev) =>
                             prev !== null ? (prev < designs.length - 1 ? prev + 1 : 0) : null

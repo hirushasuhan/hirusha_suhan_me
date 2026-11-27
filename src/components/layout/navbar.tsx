@@ -82,6 +82,9 @@ export function Navbar() {
 
                         {/* Mobile Menu Toggle */}
                         <button
+                            type="button"
+                            aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
+                            aria-expanded={isOpen}
                             className="md:hidden text-white"
                             onClick={() => setIsOpen(!isOpen)}
                         >

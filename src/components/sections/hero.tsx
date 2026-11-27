@@ -26,9 +26,9 @@ export function Hero() {
             <motion.div style={{ y: y2 }} className="absolute bottom-0 right-0 h-96 w-96 rounded-full bg-violet-500/10 blur-[100px]" />
 
             <motion.div
-                initial={{ opacity: 0, y: 24 }}
-                animate={introDone ? { opacity: 1, y: 0 } : undefined}
-                transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+                initial={false}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
                 className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center space-y-6 text-center lg:items-start lg:text-left"
             >
                 {/* Mobile Headroom Clearance: Keeps 3D Hologram head and face clearly visible at top with details underneath */}

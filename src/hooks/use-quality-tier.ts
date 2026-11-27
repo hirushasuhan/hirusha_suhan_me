@@ -18,7 +18,19 @@ function detectTier(): QualityTier {
   const probe = document.createElement("canvas");
   const gl = probe.getContext("webgl2");
   if (!gl) return "static";
+
+  // Fall back to static 2D mode on software WebGL rasterizers (e.g., SwiftShader in headless browsers)
+  const debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
+  const renderer = String(
+    (debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : null) ??
+      gl.getParameter(gl.RENDERER) ??
+      "",
+  );
   gl.getExtension("WEBGL_lose_context")?.loseContext(); // free the probe context
+
+  if (/swiftshader|llvmpipe|software rasterizer|microsoft basic render/i.test(renderer)) {
+    return "static";
+  }
 
   const cores = nav.hardwareConcurrency ?? 4;
   const memory = nav.deviceMemory ?? 4; // Chromium only; others default to 4

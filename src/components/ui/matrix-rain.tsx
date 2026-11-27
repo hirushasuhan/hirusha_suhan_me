@@ -20,10 +20,8 @@ export function MatrixRain({ fps = 12, fontSize = 16 }: MatrixRainProps) {
     let last = 0;
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio, 1.5);
-      canvas.width = window.innerWidth * dpr;
-      canvas.height = window.innerHeight * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
       const columns = Math.ceil(window.innerWidth / fontSize);
       // FIX: the old version never recomputed columns after a resize
       drops = Array.from({ length: columns }, (_, i) => drops[i] ?? Math.random() * -40);
@@ -46,24 +44,39 @@ export function MatrixRain({ fps = 12, fontSize = 16 }: MatrixRainProps) {
     };
 
     const loop = (t: number) => {
-      raf = requestAnimationFrame(loop); // rAF already pauses in background tabs
+      if (document.hidden) {
+        raf = 0;
+        return;
+      }
+      raf = requestAnimationFrame(loop);
       if (t - last < 1000 / fps) return;
       last = t;
       draw();
     };
 
+    const onVisibility = () => {
+      if (document.hidden) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      } else if (!raf && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        raf = requestAnimationFrame(loop);
+      }
+    };
+
     resize();
     window.addEventListener("resize", resize);
+    document.addEventListener("visibilitychange", onVisibility);
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       for (let k = 0; k < 60; k++) draw(); // one still frame, no animation
-    } else {
+    } else if (!document.hidden) {
       raf = requestAnimationFrame(loop);
     }
 
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [fps, fontSize]);
 

@@ -2,27 +2,18 @@
 
 import { useEffect, useState, useRef } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
-import { useLenis } from "lenis/react";
 import { useStage } from "@/store/stage";
 import { useQualityTier } from "@/hooks/use-quality-tier";
 import { asset } from "@/lib/asset";
 
+// Only preload above-the-fold hero / portrait assets so off-screen images never delay first reveal
 const CRITICAL_ASSETS = [
   "/me.webp",
-  "/serandib-grand.jpg",
-  "/unialloc.jpg",
-  "/visa consultation.webp",
-  "/bus-management-system.webp",
-  "/Expense-Tracker.webp",
   "/3d/portrait.webp",
-  "/designs/design-1.webp",
-  "/designs/slsywc-gala-night.webp",
-  "/designs/slsywc-committee.webp",
-  "/designs/ieeextreme-represent.webp",
 ];
 
-const MAX_WAIT_MS = 3000; // failsafe timeout so the visitor is never blocked
-const MIN_DISPLAY_MS = 800; // smooth minimum presentation time
+const MAX_WAIT_MS = 1800; // failsafe timeout so the visitor is never blocked
+const MIN_DISPLAY_MS = 450; // smooth minimum presentation time
 
 function preloadImage(src: string): Promise<void> {
   return new Promise((resolve) => {
@@ -39,18 +30,28 @@ export function IntroOverlay() {
   const [done, setDone] = useState(false);
   const [loadedCount, setLoadedCount] = useState(0);
   const [statusText, setStatusText] = useState("INITIALIZING DECRYPTION PROTOCOL...");
-  const lenis = useLenis();
   const reduce = useReducedMotion();
   const startTimeRef = useRef(0);
 
-  const totalAssets = CRITICAL_ASSETS.length + 1; // critical images + system fonts / 3d engine
+  const shouldSkip = Boolean(reduce) || tier === "static";
+  const isDone = done || shouldSkip;
+
+  const totalAssets = CRITICAL_ASSETS.length + 1; // critical images + system fonts
 
   const count = useMotionValue(0);
   const label = useTransform(count, (v) => `${Math.round(v).toString().padStart(3, "0")}%`);
   const barWidth = useTransform(count, (v) => `${Math.min(Math.max(v, 0), 100)}%`);
 
+  // Mark introDone immediately when skipped (static tier / reduced motion)
+  useEffect(() => {
+    if (shouldSkip) {
+      useStage.setState({ introDone: true });
+    }
+  }, [shouldSkip]);
+
   // Real-time asset preloading engine
   useEffect(() => {
+    if (shouldSkip) return;
     if (startTimeRef.current === 0) startTimeRef.current = Date.now();
     let mounted = true;
     let loaded = 0;
@@ -71,7 +72,7 @@ export function IntroOverlay() {
       recordLoaded("FONTS");
     }
 
-    // 2. Preload all essential project and design image assets
+    // 2. Preload essential hero image assets
     CRITICAL_ASSETS.forEach((path) => {
       preloadImage(asset(path)).then(() => {
         const fileName = path.split("/").pop() || "ASSET";
@@ -91,14 +92,14 @@ export function IntroOverlay() {
       mounted = false;
       clearTimeout(failsafe);
     };
-  }, []);
+  }, [shouldSkip]);
 
   // Check when all assets are loaded & 3D scene is prepared
   useEffect(() => {
+    if (shouldSkip || done) return;
     const assetsReady = loadedCount >= totalAssets;
-    const is3DReady = tier === "static" || sceneReady;
 
-    if (assetsReady && is3DReady) {
+    if (assetsReady && sceneReady) {
       const elapsed = Date.now() - startTimeRef.current;
       const waitTime = Math.max(0, MIN_DISPLAY_MS - elapsed);
 
@@ -109,38 +110,35 @@ export function IntroOverlay() {
 
       return () => clearTimeout(timer);
     }
-  }, [loadedCount, totalAssets, tier, sceneReady]);
+  }, [shouldSkip, done, loadedCount, totalAssets, tier, sceneReady]);
 
   // Synchronize progress counter and progress bar with real loading progress
   useEffect(() => {
-    const target = done
+    const target = isDone
       ? 100
       : Math.min(Math.round((loadedCount / totalAssets) * 92), 92);
 
     const controls = animate(count, target, {
-      duration: done ? 0.35 : 0.6,
-      ease: done ? "easeOut" : "linear",
+      duration: isDone ? 0.3 : 0.45,
+      ease: isDone ? "easeOut" : "linear",
     });
 
     return () => controls.stop();
-  }, [loadedCount, totalAssets, done, count]);
+  }, [loadedCount, totalAssets, isDone, count]);
 
-  // Lock and unlock smooth scrolling
-  useEffect(() => {
-    if (!lenis) return;
-    if (done) lenis.start();
-    else lenis.stop();
-  }, [lenis, done]);
+  if (shouldSkip) return null;
 
   return (
     <AnimatePresence onExitComplete={() => useStage.setState({ introDone: true })}>
-      {!done && (
+      {!isDone && (
         <motion.div
           key="intro"
-          className="animate-intro-failsafe fixed inset-0 z-[100] flex items-center justify-center bg-black font-mono select-none px-4"
+          aria-hidden="true"
+          onClick={() => setDone(true)}
+          className="animate-intro-failsafe fixed inset-0 z-[100] flex items-center justify-center bg-black font-mono select-none px-4 cursor-pointer"
           initial={{ clipPath: "inset(0% 0% 0% 0%)" }}
           exit={{ clipPath: "inset(0% 0% 100% 0%)" }}
-          transition={{ duration: reduce ? 0 : 0.8, ease: [0.76, 0, 0.24, 1] }}
+          transition={{ duration: reduce ? 0 : 0.65, ease: [0.76, 0, 0.24, 1] }}
         >
           <div className="flex flex-col items-center justify-center w-full max-w-xs sm:max-w-sm">
             {/* Decrypting Status Header */}
